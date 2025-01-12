@@ -12,6 +12,7 @@ import (
 type SearchSuggestion struct {
 	Text string `json:"text"`
 	Type string `json:"type"`
+    URL  string `json:"url"`
 }
 
 // SearchResult represents grouped search results by category
@@ -163,6 +164,7 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 			suggestions = append(suggestions, SearchSuggestion{
 				Text: match.Name + " - artist/band",
 				Type: "artist/band",
+                URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
 			})
 			seen[key] = true
 		}
@@ -175,6 +177,7 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 			suggestions = append(suggestions, SearchSuggestion{
 				Text: match.Artist.Name + " - member: " + match.Member,
 				Type: "member",
+                URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
 			})
 			seen[key] = true
 		}
@@ -187,6 +190,7 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 			suggestions = append(suggestions, SearchSuggestion{
 				Text: match.Artist.Name + " - location: " + match.Location,
 				Type: "location",
+                URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
 			})
 			seen[key] = true
 		}
@@ -199,6 +203,7 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 			suggestions = append(suggestions, SearchSuggestion{
 				Text: match.Artist.Name + " - creation date: " + fmt.Sprint(match.CreationDate),
 				Type: "creation date",
+                URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
 			})
 			seen[key] = true
 		}
@@ -211,6 +216,7 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 			suggestions = append(suggestions, SearchSuggestion{
 				Text: match.Artist.Name + " - first album: " + match.FirstAlbum,
 				Type: "first album",
+                URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
 			})
 			seen[key] = true
 		}

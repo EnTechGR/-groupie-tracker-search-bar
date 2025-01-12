@@ -161,10 +161,10 @@
             }
         
             suggestionsContainer.innerHTML = suggestions.map(suggestion => `
-                <div class="suggestion-item">
+                <a href="${suggestion.url}" class="suggestion-item">
                     <span class="suggestion-text">${suggestion.text}</span>
                     <span class="suggestion-type">(${suggestion.type})</span>
-                </div>
+                </a>
             `).join('');
         
             suggestionsContainer.style.display = 'block';
