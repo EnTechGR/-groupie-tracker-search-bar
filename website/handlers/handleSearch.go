@@ -7,12 +7,13 @@ import (
 	"groupie-tracker/models"
 	"net/http"
 	"strings"
+	"time"
 )
 
 type SearchSuggestion struct {
 	Text string `json:"text"`
 	Type string `json:"type"`
-    URL  string `json:"url"`
+	URL  string `json:"url"`
 }
 
 // SearchResult represents grouped search results by category
@@ -80,9 +81,23 @@ func SearchHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
-	query = strings.ReplaceAll(query, "-", " ")
-    query = strings.TrimSpace(strings.ToLower(query))
+	//query = strings.ReplaceAll(query, "-", " ")
+	query = strings.TrimSpace(strings.ToLower(query))
 	results := SearchResult{}
+
+	// Attempt to parse the query as a date
+	var parsedDate time.Time
+	isDateQuery := false
+	if len(query) >= 4 { // Ensure we have enough input to represent a year or full date
+		dateFormats := []string{"02-01-2006", "2006", "01-2006"}
+		for _, format := range dateFormats {
+			if t, err := time.Parse(format, query); err == nil {
+				parsedDate = t
+				isDateQuery = true
+				break
+			}
+		}
+	}
 
 	for _, artist := range artists {
 		// Check artist name
@@ -114,15 +129,23 @@ func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
 		}
 
 		// Check creation date
-		if strings.Contains(fmt.Sprint(artist.CreationDate), query) {
+		if isDateQuery && parsedDate.Year() == artist.CreationDate {
 			results.CreationDates = append(results.CreationDates, CreationMatch{
 				Artist:       artist,
 				CreationDate: artist.CreationDate,
 			})
 		}
 
-		// Check first album
-		if strings.Contains(strings.ToLower(artist.FirstAlbum), query) {
+		// Check first album release year
+		if isDateQuery {
+			albumYear := extractYearFromAlbumDate(artist.FirstAlbum)
+			if albumYear == parsedDate.Year() {
+				results.FirstAlbums = append(results.FirstAlbums, FirstAlbumMatch{
+					Artist:     artist,
+					FirstAlbum: artist.FirstAlbum,
+				})
+			}
+		} else if strings.Contains(strings.ToLower(artist.FirstAlbum), query) {
 			results.FirstAlbums = append(results.FirstAlbums, FirstAlbumMatch{
 				Artist:     artist,
 				FirstAlbum: artist.FirstAlbum,
@@ -164,7 +187,7 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 			suggestions = append(suggestions, SearchSuggestion{
 				Text: match.Name + " - artist/band",
 				Type: "artist/band",
-                URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
+				URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
 			})
 			seen[key] = true
 		}
@@ -177,7 +200,7 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 			suggestions = append(suggestions, SearchSuggestion{
 				Text: match.Artist.Name + " - member: " + match.Member,
 				Type: "member",
-                URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
+				URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
 			})
 			seen[key] = true
 		}
@@ -190,7 +213,7 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 			suggestions = append(suggestions, SearchSuggestion{
 				Text: match.Artist.Name + " - location: " + match.Location,
 				Type: "location",
-                URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
+				URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
 			})
 			seen[key] = true
 		}
@@ -203,7 +226,7 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 			suggestions = append(suggestions, SearchSuggestion{
 				Text: match.Artist.Name + " - creation date: " + fmt.Sprint(match.CreationDate),
 				Type: "creation date",
-                URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
+				URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
 			})
 			seen[key] = true
 		}
@@ -216,11 +239,21 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 			suggestions = append(suggestions, SearchSuggestion{
 				Text: match.Artist.Name + " - first album: " + match.FirstAlbum,
 				Type: "first album",
-                URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
+				URL:  fmt.Sprintf("/artist/%d", match.Artist.ID),
 			})
 			seen[key] = true
 		}
 	}
 
 	return suggestions
+}
+
+func extractYearFromAlbumDate(albumDate string) int {
+	formats := []string{"02-01-2006", "2006", "01-2006"}
+	for _, format := range formats {
+		if t, err := time.Parse(format, albumDate); err == nil {
+			return t.Year()
+		}
+	}
+	return 0 // Return 0 if the year can't be parsed
 }
