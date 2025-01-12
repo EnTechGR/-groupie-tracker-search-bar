@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Groupie Tracker</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body>
+    <header>
+        <h1>Groupie Tracker</h1>
+    </header>
+    <div class="artist-grid">
+        {{range .Artists}}
+        <a href="/artist/{{.ID}}" class="artist-card">
+            <img src="{{.Image}}" alt="{{.Name}}" loading="lazy">
+            <div class="card-content">
+                <h2>{{.Name}}</h2>
+                <p class="creation-date">Since {{.CreationDate}}</p>
+                <p class="first-album">First Album: {{.FirstAlbum}}</p>
+            </div>
+        </a>
+        {{end}}
+    </div>
+</body>
+</html>
