@@ -161,7 +161,7 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 		key := match.Name + "|artist"
 		if !seen[key] {
 			suggestions = append(suggestions, SearchSuggestion{
-				Text: match.Name,
+				Text: match.Name + " - artist/band",
 				Type: "artist/band",
 			})
 			seen[key] = true
@@ -170,10 +170,10 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 
 	// Add member suggestions
 	for _, match := range results.Members {
-		key := match.Member + "|member"
+		key := match.Member + "|member|" + match.Artist.Name
 		if !seen[key] {
 			suggestions = append(suggestions, SearchSuggestion{
-				Text: match.Member,
+				Text: match.Artist.Name + " - member: " + match.Member,
 				Type: "member",
 			})
 			seen[key] = true
@@ -182,10 +182,10 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 
 	// Add location suggestions
 	for _, match := range results.Locations {
-		key := match.Location + "|location"
+		key := match.Location + "|location|" + match.Artist.Name
 		if !seen[key] {
 			suggestions = append(suggestions, SearchSuggestion{
-				Text: match.Location,
+				Text: match.Artist.Name + " - location: " + match.Location,
 				Type: "location",
 			})
 			seen[key] = true
@@ -194,10 +194,10 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 
 	// Add creation date suggestions
 	for _, match := range results.CreationDates {
-		key := string(match.CreationDate) + "|date"
+		key := fmt.Sprint(match.CreationDate) + "|date|" + match.Artist.Name
 		if !seen[key] {
 			suggestions = append(suggestions, SearchSuggestion{
-				Text: string(match.CreationDate),
+				Text: match.Artist.Name + " - creation date: " + fmt.Sprint(match.CreationDate),
 				Type: "creation date",
 			})
 			seen[key] = true
@@ -206,10 +206,10 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 
 	// Add first album suggestions
 	for _, match := range results.FirstAlbums {
-		key := match.FirstAlbum + "|album"
+		key := match.FirstAlbum + "|album|" + match.Artist.Name
 		if !seen[key] {
 			suggestions = append(suggestions, SearchSuggestion{
-				Text: match.FirstAlbum,
+				Text: match.Artist.Name + " - first album: " + match.FirstAlbum,
 				Type: "first album",
 			})
 			seen[key] = true

@@ -159,16 +159,17 @@
                 suggestionsContainer.style.display = 'none';
                 return;
             }
-
+        
             suggestionsContainer.innerHTML = suggestions.map(suggestion => `
                 <div class="suggestion-item">
-                    ${suggestion.text}
-                    <span class="suggestion-type">${suggestion.type}</span>
+                    <span class="suggestion-text">${suggestion.text}</span>
+                    <span class="suggestion-type">(${suggestion.type})</span>
                 </div>
             `).join('');
-
+        
             suggestionsContainer.style.display = 'block';
         }
+        
 
         searchInput.addEventListener('input', debounce((e) => {
             fetchSuggestions(e.target.value);
@@ -193,6 +194,7 @@
                 window.location.href = `/search?q=${encodeURIComponent(text)}`;
             }
         });
+        
     </script>    
 </body>
 </html>
