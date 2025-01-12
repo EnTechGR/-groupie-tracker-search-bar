@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"encoding/json"
+	"fmt"
 	"groupie-tracker/data"
 	"groupie-tracker/models"
 	"net/http"
@@ -11,6 +12,40 @@ import (
 type SearchSuggestion struct {
 	Text string `json:"text"`
 	Type string `json:"type"`
+}
+
+// SearchResult represents grouped search results by category
+type SearchResult struct {
+	Artists       []ArtistMatch     `json:"artists"`
+	Members       []MemberMatch     `json:"members"`
+	Locations     []LocationMatch   `json:"locations"`
+	CreationDates []CreationMatch   `json:"creationDates"`
+	FirstAlbums   []FirstAlbumMatch `json:"firstAlbums"`
+}
+
+type ArtistMatch struct {
+	Artist models.Artist `json:"artist"`
+	Name   string        `json:"name"`
+}
+
+type MemberMatch struct {
+	Artist models.Artist `json:"artist"`
+	Member string        `json:"member"`
+}
+
+type LocationMatch struct {
+	Artist   models.Artist `json:"artist"`
+	Location string        `json:"location"`
+}
+
+type CreationMatch struct {
+	Artist       models.Artist `json:"artist"`
+	CreationDate int           `json:"creationDate"`
+}
+
+type FirstAlbumMatch struct {
+	Artist     models.Artist `json:"artist"`
+	FirstAlbum string        `json:"firstAlbum"`
 }
 
 func SearchHandler(w http.ResponseWriter, r *http.Request) {
@@ -26,13 +61,13 @@ func SearchHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	results := searchArtists(artists, query)
+	results := searchArtistsGrouped(artists, query)
 
 	data := struct {
-		Artists []models.Artist
+		Results SearchResult
 		Query   string
 	}{
-		Artists: results,
+		Results: results,
 		Query:   query,
 	}
 
@@ -41,6 +76,60 @@ func SearchHandler(w http.ResponseWriter, r *http.Request) {
 		RenderErrorTemplate(w, http.StatusInternalServerError, "Error rendering template")
 		return
 	}
+}
+
+func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
+	query = strings.ReplaceAll(query, "-", " ")
+    query = strings.TrimSpace(strings.ToLower(query))
+	results := SearchResult{}
+
+	for _, artist := range artists {
+		// Check artist name
+		if strings.Contains(strings.ToLower(artist.Name), query) {
+			results.Artists = append(results.Artists, ArtistMatch{
+				Artist: artist,
+				Name:   artist.Name,
+			})
+		}
+
+		// Check members
+		for _, member := range artist.Members {
+			if strings.Contains(strings.ToLower(member), query) {
+				results.Members = append(results.Members, MemberMatch{
+					Artist: artist,
+					Member: member,
+				})
+			}
+		}
+
+		// Check locations
+		for _, location := range artist.LocationsData.Locations {
+			if strings.Contains(strings.ToLower(location), query) {
+				results.Locations = append(results.Locations, LocationMatch{
+					Artist:   artist,
+					Location: location,
+				})
+			}
+		}
+
+		// Check creation date
+		if strings.Contains(fmt.Sprint(artist.CreationDate), query) {
+			results.CreationDates = append(results.CreationDates, CreationMatch{
+				Artist:       artist,
+				CreationDate: artist.CreationDate,
+			})
+		}
+
+		// Check first album
+		if strings.Contains(strings.ToLower(artist.FirstAlbum), query) {
+			results.FirstAlbums = append(results.FirstAlbums, FirstAlbumMatch{
+				Artist:     artist,
+				FirstAlbum: artist.FirstAlbum,
+			})
+		}
+	}
+
+	return results
 }
 
 func SuggestHandler(w http.ResponseWriter, r *http.Request) {
@@ -56,129 +145,76 @@ func SuggestHandler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	suggestions := generateSuggestions(artists, query)
+	results := searchArtistsGrouped(artists, query)
+	suggestions := generateSuggestionsFromResults(results)
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(suggestions)
 }
 
-func searchArtists(artists []models.Artist, query string) []models.Artist {
-	query = strings.ToLower(query)
-	var results []models.Artist
-	seen := make(map[int]bool)
-
-	for _, artist := range artists {
-		if seen[artist.ID] {
-			continue
-		}
-
-		if matchesArtist(artist, query) {
-			results = append(results, artist)
-			seen[artist.ID] = true
-		}
-	}
-
-	return results
-}
-
-func generateSuggestions(artists []models.Artist, query string) []SearchSuggestion {
+func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 	var suggestions []SearchSuggestion
 	seen := make(map[string]bool)
 
-	for _, artist := range artists {
-		// Artist name
-		if strings.Contains(strings.ToLower(artist.Name), query) {
-			suggestion := artist.Name + "|artist"
-			if !seen[suggestion] {
-				suggestions = append(suggestions, SearchSuggestion{
-					Text: artist.Name,
-					Type: "artist",
-				})
-				seen[suggestion] = true
-			}
+	// Add artist suggestions
+	for _, match := range results.Artists {
+		key := match.Name + "|artist"
+		if !seen[key] {
+			suggestions = append(suggestions, SearchSuggestion{
+				Text: match.Name,
+				Type: "artist/band",
+			})
+			seen[key] = true
 		}
+	}
 
-		// Members
-		for _, member := range artist.Members {
-			if strings.Contains(strings.ToLower(member), query) {
-				suggestion := member + "|member"
-				if !seen[suggestion] {
-					suggestions = append(suggestions, SearchSuggestion{
-						Text: member,
-						Type: "member",
-					})
-					seen[suggestion] = true
-				}
-			}
+	// Add member suggestions
+	for _, match := range results.Members {
+		key := match.Member + "|member"
+		if !seen[key] {
+			suggestions = append(suggestions, SearchSuggestion{
+				Text: match.Member,
+				Type: "member",
+			})
+			seen[key] = true
 		}
+	}
 
-		// Locations
-		for _, location := range artist.LocationsData.Locations {
-			if strings.Contains(strings.ToLower(location), query) {
-				suggestion := location + "|location"
-				if !seen[suggestion] {
-					suggestions = append(suggestions, SearchSuggestion{
-						Text: location,
-						Type: "location",
-					})
-					seen[suggestion] = true
-				}
-			}
+	// Add location suggestions
+	for _, match := range results.Locations {
+		key := match.Location + "|location"
+		if !seen[key] {
+			suggestions = append(suggestions, SearchSuggestion{
+				Text: match.Location,
+				Type: "location",
+			})
+			seen[key] = true
 		}
+	}
 
-		// First Album
-		if strings.Contains(strings.ToLower(artist.FirstAlbum), query) {
-			suggestion := artist.FirstAlbum + "|album"
-			if !seen[suggestion] {
-				suggestions = append(suggestions, SearchSuggestion{
-					Text: artist.FirstAlbum,
-					Type: "first album",
-				})
-				seen[suggestion] = true
-			}
+	// Add creation date suggestions
+	for _, match := range results.CreationDates {
+		key := string(match.CreationDate) + "|date"
+		if !seen[key] {
+			suggestions = append(suggestions, SearchSuggestion{
+				Text: string(match.CreationDate),
+				Type: "creation date",
+			})
+			seen[key] = true
 		}
+	}
 
-		// Creation Date
-		creationDate := string(artist.CreationDate)
-		if strings.Contains(creationDate, query) {
-			suggestion := creationDate + "|date"
-			if !seen[suggestion] {
-				suggestions = append(suggestions, SearchSuggestion{
-					Text: creationDate,
-					Type: "creation date",
-				})
-				seen[suggestion] = true
-			}
+	// Add first album suggestions
+	for _, match := range results.FirstAlbums {
+		key := match.FirstAlbum + "|album"
+		if !seen[key] {
+			suggestions = append(suggestions, SearchSuggestion{
+				Text: match.FirstAlbum,
+				Type: "first album",
+			})
+			seen[key] = true
 		}
 	}
 
 	return suggestions
-}
-
-func matchesArtist(artist models.Artist, query string) bool {
-	if strings.Contains(strings.ToLower(artist.Name), query) {
-		return true
-	}
-
-	for _, member := range artist.Members {
-		if strings.Contains(strings.ToLower(member), query) {
-			return true
-		}
-	}
-
-	for _, location := range artist.LocationsData.Locations {
-		if strings.Contains(strings.ToLower(location), query) {
-			return true
-		}
-	}
-
-	if strings.Contains(strings.ToLower(artist.FirstAlbum), query) {
-		return true
-	}
-
-	if strings.Contains(string(artist.CreationDate), query) {
-		return true
-	}
-
-	return false
 }

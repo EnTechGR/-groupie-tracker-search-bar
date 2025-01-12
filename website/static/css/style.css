@@ -325,7 +325,8 @@ header h1 {
 }
 
 .suggestion-item:hover {
-    background-color: var(--hover-color);
+    background-color: #c56565;
+    cursor: pointer;
 }
 
 .suggestion-type {
@@ -337,4 +338,38 @@ header h1 {
 /* Add search box to index page */
 .index-search {
     margin-bottom: 2rem;
+}
+
+.result-section {
+    margin: 2rem auto;
+    max-width: 1400px;
+    padding: 0 2rem;
+}
+
+.result-section h2 {
+    color: var(--text-color);
+    margin-bottom: 1.5rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 2px solid var(--accent-color);
+}
+
+.highlight-text {
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+    font-size: 0.9rem;
+}
+
+.no-results {
+    text-align: center;
+    padding: 3rem;
+    color: var(--text-muted);
+}
+
+.search-results {
+    margin-top: 2rem;
+}
+
+.artist-card:hover {
+    transform: scale(1.02);
+    transition: transform 0.2s ease;
 }
