@@ -1,18 +1,13 @@
 package handlers
 
 import (
+	"log"
 	"net/http" // Package for handling HTTP requests and responses
 )
 
 // RenderErrorTemplate renders the "errors.html" template with a given status code and error message
 func RenderErrorTemplate(w http.ResponseWriter, statusCode int, message string) {
-	// Set the HTTP response status code to the provided value
-	w.WriteHeader(statusCode)
-
-	// Define the data structure to pass to the template.
-	// It contains:
-	// - StatusCode: The HTTP status code to display (e.g., 404, 500)
-	// - Message: A human-readable error message describing the issue
+	// Define the data structure to pass to the template
 	data := struct {
 		StatusCode int
 		Message    string
@@ -21,10 +16,22 @@ func RenderErrorTemplate(w http.ResponseWriter, statusCode int, message string) 
 		Message:    message,
 	}
 
-	// Attempt to render the "errors.html" template with the data provided
-	if err := Templates.ExecuteTemplate(w, "errors.html", data); err != nil {
-		// If an error occurs while rendering the template, log a generic error response
-		// Send a 500 Internal Server Error with a basic error message
-		http.Error(w, "Error rendering error page", http.StatusInternalServerError)
+	// Attempt to render the "errors.html" template with the provided data
+	err := Templates.ExecuteTemplate(w, "errors.html", data)
+	if err != nil {
+		// Log the error
+		log.Printf("Error rendering template: %v", err)
+
+		// Write the error response only if the template rendering fails
+		if statusCode != http.StatusInternalServerError {
+			w.WriteHeader(http.StatusInternalServerError) // Set 500 if the error page cannot be rendered
+		}
+
+		// Write a generic error message
+		w.Write([]byte("An unexpected error occurred while processing your request."))
+		return
 	}
+
+	// Write the status code if the template renders successfully
+	w.WriteHeader(statusCode)
 }

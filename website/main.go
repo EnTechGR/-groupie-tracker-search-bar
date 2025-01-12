@@ -15,6 +15,8 @@ func main() {
 
 	http.HandleFunc("/", handlers.HomeHandler)
 	http.HandleFunc("/artist/", handlers.HandleArtist)
+	http.HandleFunc("/search", handlers.SearchHandler)
+	http.HandleFunc("/suggest", handlers.SuggestHandler)
 
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }

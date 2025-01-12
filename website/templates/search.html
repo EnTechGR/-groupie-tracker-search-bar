@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Search Results - Groupie Tracker</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    
+</head>
+<body>
+    <header>
+        <a href="/" class="back-button">Back</a>
+        <h1>Search Results</h1>
+    </header>
+    <div class="search-container">
+        <div class="search-box">
+            <input 
+                type="text"
+                id="searchInput"
+                placeholder="Search for artists,members,locations..."
+                value="{{.Query}}"
+            >
+            <div id="suggestions" class="suggestions-container"></div>
+        </div>
+    </div>
+    <div class="artist-grid">
+        {{range .Artists}}
+        <a href="/artist/{{.ID}}" class="artist-card">
+            <img src="{{.Image}}" alt="{{.Name}}" loading="lazy">
+            <div class="card-content">
+                <h2>{{.Name}}</h2>
+                <p class="creation-date">Since {{.CreationDate}}</p>
+                <p class="first-album">First Album: {{.FirstAlbum}}</p>
+            </div>
+        </a>
+        {{end}}
+    </div>
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const suggestionsContainer = document.getElementById('suggestions');
+
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+
+        async function fetchSuggestions(query) {
+            if (!query.trim()) {
+                suggestionsContainer.style.display = 'none';
+                return;
+            }
+
+            try {
+                const response = await fetch(`/suggest?q=${encodeURIComponent(query)}`);
+                const suggestions = await response.json();
+                displaySuggestions(suggestions);
+            } catch (error) {
+                console.error('Error fetching suggestions:', error);
+            }
+        }
+
+        function displaySuggestions(suggestions) {
+            if (!suggestions.length) {
+                suggestionsContainer.style.display = 'none';
+                return;
+            }
+
+            suggestionsContainer.innerHTML = suggestions.map(suggestion => `
+                <div class="suggestion-item">
+                    ${suggestion.text}
+                    <span class="suggestion-type">${suggestion.type}</span>
+                </div>
+            `).join('');
+
+            suggestionsContainer.style.display = 'block';
+        }
+
+        searchInput.addEventListener('input', debounce((e) => {
+            fetchSuggestions(e.target.value);
+        }, 300));
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                window.location.href = `/search?q=${encodeURIComponent(e.target.value)}`;
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !suggestionsContainer.contains(e.target)) {
+                suggestionsContainer.style.display = 'none';
+            }
+        });
+
+        suggestionsContainer.addEventListener('click', (e) => {
+            const suggestionItem = e.target.closest('.suggestion-item');
+            if (suggestionItem) {
+                const text = suggestionItem.textContent.split('')[0].trim();
+                window.location.href = `/search?q=${encodeURIComponent(text)}`;
+            }
+        });
+    </script>    
+</body>
+</html>

@@ -5,10 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Groupie Tracker</title>
     <link rel="stylesheet" href="/static/css/style.css">
+    
 </head>
 <body>
     <header>
         <h1>Groupie Tracker</h1>
+        <div class="search-container">
+            <div class="search-box">
+                <input 
+                    type="text" 
+                    id="searchInput" 
+                    placeholder="Search artists, members, locations..."
+                >
+                <div id="suggestions" class="suggestions-container"></div>
+            </div>
+        </div>
     </header>
     <div class="artist-grid">
         {{range .Artists}}
@@ -22,5 +33,72 @@
         </a>
         {{end}}
     </div>
+    <script>
+        const searchInput = document.getElementById('searchInput');
+        const suggestionsContainer = document.getElementById('suggestions');
+
+        function debounce(func, wait) {
+            let timeout;
+            return function(...args) {
+                clearTimeout(timeout);
+                timeout = setTimeout(() => func.apply(this, args), wait);
+            };
+        }
+
+        async function fetchSuggestions(query) {
+            if (!query.trim()) {
+                suggestionsContainer.style.display = 'none';
+                return;
+            }
+
+            try {
+                const response = await fetch(`/suggest?q=${encodeURIComponent(query)}`);
+                const suggestions = await response.json();
+                displaySuggestions(suggestions);
+            } catch (error) {
+                console.error('Error fetching suggestions:', error);
+            }
+        }
+
+        function displaySuggestions(suggestions) {
+    if (!suggestions.length) {
+        suggestionsContainer.style.display = 'none';
+        return;
+    }
+
+    suggestionsContainer.innerHTML = suggestions.map(suggestion => `
+        <div class="suggestion-item">
+            ${suggestion.text}
+            <span class="suggestion-type">${suggestion.type}</span>
+        </div>
+    `).join('');
+
+    suggestionsContainer.style.display = 'block';
+}
+
+        searchInput.addEventListener('input', debounce((e) => {
+            fetchSuggestions(e.target.value);
+        }, 300));
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                window.location.href = `/search?q=${encodeURIComponent(e.target.value)}`;
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!searchInput.contains(e.target) && !suggestionsContainer.contains(e.target)) {
+                suggestionsContainer.style.display = 'none';
+            }
+        });
+
+        suggestionsContainer.addEventListener('click', (e) => {
+            const suggestionItem = e.target.closest('.suggestion-item');
+            if (suggestionItem) {
+                const text = suggestionItem.textContent.split('')[0].trim();
+                window.location.href = `/search?q=${encodeURIComponent(text)}`;
+            }
+        });
+    </script>
 </body>
 </html>
