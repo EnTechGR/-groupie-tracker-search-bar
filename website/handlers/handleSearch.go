@@ -8,7 +8,6 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
-	"time"
 )
 
 type SearchSuggestion struct {
@@ -247,14 +246,4 @@ func generateSuggestionsFromResults(results SearchResult) []SearchSuggestion {
 	}
 
 	return suggestions
-}
-
-func extractYearFromAlbumDate(albumDate string) int {
-	formats := []string{"02-01-2006", "2006", "01-2006"}
-	for _, format := range formats {
-		if t, err := time.Parse(format, albumDate); err == nil {
-			return t.Year()
-		}
-	}
-	return 0 // Return 0 if the year can't be parsed
 }
