@@ -16,13 +16,14 @@ A dynamic web application that displays and manages music artist data, including
 
 Groupie Tracker is a web service that aggregates and displays information about music artists, their concert dates, locations, and relationships between different data points. It uses concurrent processing to efficiently fetch and manage data from multiple endpoints.
 
-## 🌐 Deployed Website
+<!-- ## 🌐 Deployed Website
 
 The application is deployed and running live on Render.com. You can access it at:
 
 https://groupie-tracker-1-1.onrender.com
 
 The website is automatically updated whenever changes are pushed to the main branch.
+-->
 
 ## 🛠 Technologies Used
 
@@ -44,6 +45,7 @@ The website is automatically updated whenever changes are pushed to the main bra
 
 - **Frontend**
   - CSS
+  - JavaScript
 
 - **Docker**
   - Dockerfile (for manual image building)
@@ -59,7 +61,7 @@ The website is automatically updated whenever changes are pushed to the main bra
 
 1. Clone the repository:
 ```bash
-git clone https://platform.zone01.gr/git/mkouvara/groupie-tracker.git
+git clone https://platform.zone01.gr/git/mkouvara/search-bar.git
 cd website
 ```
 
@@ -70,23 +72,23 @@ go run .
 
 The application will be available at `http://localhost:8080`
 
-## 📚 API Documentation
+## 📚 Data API Documentation
 
-### Main Endpoints
+### Main Data Endpoints
 
-1. **Artists API**
+1. **Artists data API**
    - Endpoint: `https://groupietrackers.herokuapp.com/api/artists`
    - Returns: List of all artists with basic information
 
-2. **Locations API**
+2. **Locations data API**
    - Endpoint: `https://groupietrackers.herokuapp.com/api/locations`
    - Returns: Concert venue locations
 
-3. **Dates API**
+3. **Dates data API**
    - Endpoint: `https://groupietrackers.herokuapp.com/api/dates`
    - Returns: Concert dates for each artist
 
-4. **Relations API**
+4. **Relations data API**
    - Endpoint: `https://groupietrackers.herokuapp.com/api/relation`
    - Returns: Relationships between concerts, dates, and locations
 
