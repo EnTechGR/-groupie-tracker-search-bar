@@ -81,79 +81,110 @@ func SearchHandler(w http.ResponseWriter, r *http.Request) {
 }
 
 func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
-	//query = strings.ReplaceAll(query, "-", " ")
-	query = strings.TrimSpace(strings.ToLower(query))
-	results := SearchResult{}
+    query = strings.TrimSpace(strings.ToLower(query))
+    results := SearchResult{}
 
-	// Attempt to parse the query as a date
-	var parsedDate time.Time
-	isDateQuery := false
-	if len(query) >= 4 { // Ensure we have enough input to represent a year or full date
-		dateFormats := []string{"02-01-2006", "2006", "01-2006"}
-		for _, format := range dateFormats {
-			if t, err := time.Parse(format, query); err == nil {
-				parsedDate = t
-				isDateQuery = true
-				break
-			}
-		}
-	}
+    // Define specific date format types
+    const (
+        FULL_DATE = iota
+        YEAR_ONLY
+        MONTH_YEAR
+        NOT_DATE
+    )
 
-	for _, artist := range artists {
-		// Check artist name
-		if strings.Contains(strings.ToLower(artist.Name), query) {
-			results.Artists = append(results.Artists, ArtistMatch{
-				Artist: artist,
-				Name:   artist.Name,
-			})
-		}
+    // Determine query type and parse date
+    var parsedDate time.Time
+    var dateType = NOT_DATE
 
-		// Check members
-		for _, member := range artist.Members {
-			if strings.Contains(strings.ToLower(member), query) {
-				results.Members = append(results.Members, MemberMatch{
-					Artist: artist,
-					Member: member,
-				})
-			}
-		}
+    if len(query) == 4 { // Year format (1973)
+        if t, err := time.Parse("2006", query); err == nil {
+            parsedDate = t
+            dateType = YEAR_ONLY
+        }
+    } else if len(query) == 7 { // Month-year format (01-1973)
+        if t, err := time.Parse("01-2006", query); err == nil {
+            parsedDate = t
+            dateType = MONTH_YEAR
+        }
+    } else if len(query) == 10 { // Full date format (05-08-1973)
+        if t, err := time.Parse("02-01-2006", query); err == nil {
+            parsedDate = t
+            dateType = FULL_DATE
+        }
+    }
 
-		// Check locations
-		for _, location := range artist.LocationsData.Locations {
-			if strings.Contains(strings.ToLower(location), query) {
-				results.Locations = append(results.Locations, LocationMatch{
-					Artist:   artist,
-					Location: location,
-				})
-			}
-		}
+    for _, artist := range artists {
+        // Check artist name
+        if strings.Contains(strings.ToLower(artist.Name), query) {
+            results.Artists = append(results.Artists, ArtistMatch{
+                Artist: artist,
+                Name:   artist.Name,
+            })
+        }
 
-		// Check creation date
-		if isDateQuery && parsedDate.Year() == artist.CreationDate {
-			results.CreationDates = append(results.CreationDates, CreationMatch{
-				Artist:       artist,
-				CreationDate: artist.CreationDate,
-			})
-		}
+        // Check members
+        for _, member := range artist.Members {
+            if strings.Contains(strings.ToLower(member), query) {
+                results.Members = append(results.Members, MemberMatch{
+                    Artist: artist,
+                    Member: member,
+                })
+            }
+        }
 
-		// Check first album release year
-		if isDateQuery {
-			albumYear := extractYearFromAlbumDate(artist.FirstAlbum)
-			if albumYear == parsedDate.Year() {
-				results.FirstAlbums = append(results.FirstAlbums, FirstAlbumMatch{
-					Artist:     artist,
-					FirstAlbum: artist.FirstAlbum,
-				})
-			}
-		} else if strings.Contains(strings.ToLower(artist.FirstAlbum), query) {
-			results.FirstAlbums = append(results.FirstAlbums, FirstAlbumMatch{
-				Artist:     artist,
-				FirstAlbum: artist.FirstAlbum,
-			})
-		}
-	}
+        // Check locations
+        for _, location := range artist.LocationsData.Locations {
+            if strings.Contains(strings.ToLower(location), query) {
+                results.Locations = append(results.Locations, LocationMatch{
+                    Artist:   artist,
+                    Location: location,
+                })
+            }
+        }
 
-	return results
+        // Check creation date - only when query is a year
+        if dateType == YEAR_ONLY && artist.CreationDate == parsedDate.Year() {
+            results.CreationDates = append(results.CreationDates, CreationMatch{
+                Artist:       artist,
+                CreationDate: artist.CreationDate,
+            })
+        }
+
+        // Check first album - only when query format matches the album date format
+        if dateType != NOT_DATE {
+            switch dateType {
+            case FULL_DATE:
+                // Only check if the album date is in full date format
+                if albumDate, err := time.Parse("02-01-2006", artist.FirstAlbum); err == nil {
+                    if albumDate.Equal(parsedDate) {
+                        results.FirstAlbums = append(results.FirstAlbums, FirstAlbumMatch{
+                            Artist:     artist,
+                            FirstAlbum: artist.FirstAlbum,
+                        })
+                    }
+                }
+            case MONTH_YEAR:
+                // Only check if the album date includes month and year
+                if albumDate, err := time.Parse("01-2006", artist.FirstAlbum); err == nil {
+                    if albumDate.Equal(parsedDate) {
+                        results.FirstAlbums = append(results.FirstAlbums, FirstAlbumMatch{
+                            Artist:     artist,
+                            FirstAlbum: artist.FirstAlbum,
+                        })
+                    }
+                }
+            }
+            // Year-only queries don't match album dates
+        } else if strings.Contains(strings.ToLower(artist.FirstAlbum), query) {
+            // Non-date queries can still match album dates as text
+            results.FirstAlbums = append(results.FirstAlbums, FirstAlbumMatch{
+                Artist:     artist,
+                FirstAlbum: artist.FirstAlbum,
+            })
+        }
+    }
+
+    return results
 }
 
 func SuggestHandler(w http.ResponseWriter, r *http.Request) {
