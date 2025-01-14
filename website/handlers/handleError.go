@@ -7,6 +7,9 @@ import (
 
 // RenderErrorTemplate renders the "errors.html" template with a given status code and error message
 func RenderErrorTemplate(w http.ResponseWriter, statusCode int, message string) {
+	// Set the status code of the response
+	w.WriteHeader(statusCode)
+
 	// Define the data structure to pass to the template
 	data := struct {
 		StatusCode int
@@ -31,7 +34,4 @@ func RenderErrorTemplate(w http.ResponseWriter, statusCode int, message string) 
 		w.Write([]byte("An unexpected error occurred while processing your request."))
 		return
 	}
-
-	// Write the status code if the template renders successfully
-	w.WriteHeader(statusCode)
 }
