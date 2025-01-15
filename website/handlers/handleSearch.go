@@ -142,6 +142,7 @@ func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
 		}
 
 		// Check creation dates if the query is a 4-digit year.
+<<<<<<< HEAD
 		if len(query) <= 4 { // Year format only.
 			if year, err := strconv.Atoi(query); err == nil {
 				yearStr := strconv.Itoa(year)
@@ -152,6 +153,17 @@ func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
 						CreationDate: artist.CreationDate,
 					})
 				}
+=======
+		// Check creation dates for partial or exact matches
+		if len(query) <= 4 { // Year format only
+			creationDateStr := strconv.Itoa(artist.CreationDate)
+			if strings.Contains(creationDateStr, query) {
+				results.CreationDates = append(results.CreationDates, CreationMatch{
+					Artist:       artist,
+					CreationDate: artist.CreationDate,
+				})
+
+>>>>>>> bb37d1316a8d298ee54c9ff3658431d50097a476
 			}
 		}
 
