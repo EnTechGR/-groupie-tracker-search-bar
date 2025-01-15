@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"groupie-tracker/data"
 	"groupie-tracker/models"
+	"html"
 	"net/http"
 	"strconv"
 	"strings"
@@ -59,7 +60,8 @@ type FirstAlbumMatch struct {
 // SearchHandler handles search queries and renders search results.
 func SearchHandler(w http.ResponseWriter, r *http.Request) {
 	// Extract the search query from the URL parameters.
-	query := r.URL.Query().Get("q")
+	rawQuery := r.URL.Query().Get("q")
+	query := html.EscapeString(strings.TrimSpace(rawQuery))
 	if query == "" {
 		http.Redirect(w, r, "/", http.StatusSeeOther)
 		return
@@ -140,9 +142,11 @@ func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
 		}
 
 		// Check creation dates if the query is a 4-digit year.
-		if len(query) == 4 { // Year format only.
+		if len(query) <= 4 { // Year format only.
 			if year, err := strconv.Atoi(query); err == nil {
-				if artist.CreationDate == year {
+				yearStr := strconv.Itoa(year)
+				createDate := strconv.Itoa(artist.CreationDate)
+				if strings.Contains(createDate, yearStr) {
 					results.CreationDates = append(results.CreationDates, CreationMatch{
 						Artist:       artist,
 						CreationDate: artist.CreationDate,

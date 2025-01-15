@@ -9,7 +9,7 @@ A dynamic web application that displays and manages music artist data, including
 - [Technologies Used](#technologies-used)
 - [Getting Started](#getting-started)
 - [API Documentation](#api-documentation)
-- [Testing](#testing)
+- [Testing](#testing)o\t64
 - [Authors](#authors)
 
 ## 🎯 Overview
