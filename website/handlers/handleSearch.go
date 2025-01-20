@@ -104,7 +104,7 @@ func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
 
 	// First pass - find direct artist name matches.
 	for _, artist := range artists {
-		if strings.Contains(strings.ToLower(artist.Name), query) {
+		if strings.HasPrefix(strings.ToLower(artist.Name), query) {
 			results.Artists = append(results.Artists, ArtistMatch{
 				Artist: artist,
 				Name:   artist.Name,
@@ -117,7 +117,7 @@ func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
 	for _, artist := range artists {
 		// Check members for matches.
 		for _, member := range artist.Members {
-			if strings.Contains(strings.ToLower(member), query) {
+			if strings.HasPrefix(strings.ToLower(member), query) {
 				// Skip if this is a member match for their own artist entry.
 				if matchedArtists[strings.ToLower(artist.Name)] &&
 					strings.Contains(strings.ToLower(artist.Name), strings.ToLower(member)) {
@@ -133,7 +133,7 @@ func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
 
 		// Check locations for matches.
 		for _, location := range artist.LocationsData.Locations {
-			if strings.Contains(strings.ToLower(location), query) {
+			if strings.HasPrefix(strings.ToLower(location), query) {
 				results.Locations = append(results.Locations, LocationMatch{
 					Artist:   artist,
 					Location: location,
@@ -142,18 +142,6 @@ func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
 		}
 
 		// Check creation dates if the query is a 4-digit year.
-<<<<<<< HEAD
-		if len(query) <= 4 { // Year format only.
-			if year, err := strconv.Atoi(query); err == nil {
-				yearStr := strconv.Itoa(year)
-				createDate := strconv.Itoa(artist.CreationDate)
-				if strings.Contains(createDate, yearStr) {
-					results.CreationDates = append(results.CreationDates, CreationMatch{
-						Artist:       artist,
-						CreationDate: artist.CreationDate,
-					})
-				}
-=======
 		// Check creation dates for partial or exact matches
 		if len(query) <= 4 { // Year format only
 			creationDateStr := strconv.Itoa(artist.CreationDate)
@@ -163,7 +151,6 @@ func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
 					CreationDate: artist.CreationDate,
 				})
 
->>>>>>> bb37d1316a8d298ee54c9ff3658431d50097a476
 			}
 		}
 
