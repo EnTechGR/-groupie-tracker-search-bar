@@ -133,7 +133,7 @@ func searchArtistsGrouped(artists []models.Artist, query string) SearchResult {
 
 		// Check locations for matches.
 		for _, location := range artist.LocationsData.Locations {
-			if strings.HasPrefix(strings.ToLower(location), query) {
+			if strings.Contains(strings.ToLower(location), query) {
 				results.Locations = append(results.Locations, LocationMatch{
 					Artist:   artist,
 					Location: location,
